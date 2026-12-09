@@ -21,18 +21,19 @@ nnoremap <silent> <buffer> <localleader>m :e makefile<CR>
 nnoremap <buffer> <S-K> :tag <C-r><C-W><CR>
 nnoremap <buffer> <C-K> :!man <C-r><C-W><CR>
 
-" Switch to header or source - TODO: Fix this
-nnoremap <buffer> <F4> <ESC>:e %:r.h<CR>
-nnoremap <buffer> <S-F4> <ESC>:e %:r.c<CR>
 
-"
-nnoremap <buffer> <F5> <ESC>:Termdebug<CR>
+nnoremap <buffer> <F2> :MakeDebug<CR>
+nnoremap <buffer> <F4> :MakeKill<CR>
+
+nnoremap <buffer> <F5> :DebugElf<CR>
+inoremap <buffer> <F5> <ESC>:DebugElf<CR>
+
 
 " run
 inoremap <buffer> <F6> <ESC>:MakeRun<CR>
-nnoremap <buffer> <F6> <ESC>:MakeRun<CR>
+nnoremap <buffer> <F6> :MakeRun<CR>
 inoremap <buffer> <S-F6> <ESC>:MakeRunFullScreen<CR>
-nnoremap <buffer> <S-F6> <ESC>:MakeRunFullScreen<CR>
+nnoremap <buffer> <S-F6> :MakeRunFullScreen<CR>
 " make
 inoremap <buffer> <F7> :wall<CR>:RunPop make <CR>
 nnoremap <buffer> <F7> :wall<CR>:RunPop make<CR>
@@ -40,20 +41,23 @@ nnoremap <buffer> <F7> :wall<CR>:RunPop make<CR>
 nnoremap <buffer> <S-F7> :RunPop make clean<CR>
 " make
 inoremap <buffer> <F8> <ESC>:Make<CR>
-nnoremap <buffer> <F8> <ESC>:Make<CR>
+nnoremap <buffer> <F8> :Make<CR>
 " make clean
 inoremap <buffer> <S-F8> <ESC>:MakeClean<CR>
-nnoremap <buffer> <S-F8> <ESC>:MakeClean<CR>
+nnoremap <buffer> <S-F8> :MakeClean<CR>
 
 nnoremap <buffer> <F9> :AssemblyOutput<CR>
 
 " X11 uses F11
 nnoremap <buffer> <F12> :read ~/.vim/template/c.vim<CR>gg^
 
+command! -buffer DebugElf :call <SID>DebugElf([<f-args>])
 command! -buffer Tem :read ~/.vim/template/c.vim
 command! -buffer Make :call <SID>Make()
 command! -buffer MakeFullScreen :call RunAsync(["make"],{"only":"1"})
 command! -buffer MakeRun :call RunAsync(["make","run"],{})
+command! -buffer MakeDebug :call RunAsync(["make","debug"],{})
+command! -buffer MakeKill :call RunAsync(["make","kill"],{})
 command! -buffer MakeRunFullScreen :call RunAsync(["make","run"],{"only":"1"})
 command! -buffer MakeClean :call RunAsync(["make","clean"],{})
 command! -buffer -nargs=+ Run :call RunAsync([<f-args>],{})
@@ -63,6 +67,24 @@ command! -buffer AssemblyOutput :call <SID>AssemblyOutput()
 let s:makewarningcount = 0
 let s:makeerrorcount = 0
 let s:quickfixsize = 5
+
+function! s:DebugElf(filename) abort
+  let l:elffile = ""
+  let l:programargs = ""
+  if len(a:filename)
+    let l:elffile = a:filename 
+  else 
+    let l:elffile = input("Enter executable to debug: ","","file")
+    let l:programargs = input("Enter executable args: ")
+  endif
+  if filereadable(l:elffile) 
+    call RunAsync(["gf2","--args",l:elffile,l:programargs])
+  else
+    if len(l:elffile)
+      call Notify("Error loading file " . l:elffile)
+    endif
+  endif
+endfunction
 
 function! s:MakeExitFunction(job,status) abort
   if bufexists("makeoutput")
@@ -157,9 +179,7 @@ endfunction
 
 command! -buffer AVX :call AVX()
 
-inoreabbrev <silent> <buffer> for( for(i=0; i< i++)<ESC>hhhhi
 " stdio.h
-"
 inoreabbrev <silent> <buffer> fgets <C-r>=Abbreviation("fgets(char*,size,FILE);")<CR>
 inoreabbrev <silent> <buffer> fgetc <C-R>=Abbreviation("fgetc(FILE); /* int */")<CR>
 inoreabbrev <silent> <buffer> fopen <C-R>=Abbreviation("fopen(\"filename\",\"r\"); /* FILE* */")<CR>
