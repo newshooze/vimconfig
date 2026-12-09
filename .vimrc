@@ -4,12 +4,11 @@ nnoremap <silent> <S-T> :bprevious!<CR>
 " These are annoying
 nnoremap <buffer> ( <NOP>
 nnoremap <buffer> ) <NOP>
+
 " Show a buffer menu
 nnoremap <silent> <leader>b :silent! call BufferMenu()<CR>
 " Open command line window
 nnoremap <silent> <leader>c :<C-F>
-" Show the current time
-nnoremap <silent> <leader>C :silent! call Notify(strftime("%c"))<CR>
 " edit .vimrc
 nnoremap <silent> <leader>e :edit ~/.vimrc<CR>
 " Show a file menu
@@ -24,12 +23,14 @@ nnoremap <silent> <leader>G :call Grep(expand("<cword>"),getcwd(),-1)<CR>
 vnoremap <silent> <leader>g :<C-U>call Grep(trim(GetVisualText()),getcwd(),v:count1)<CR>
 " (vin)grep visual selection (recursive)
 vnoremap <silent> <leader>G :<C-U>call Grep(trim(GetVisualText()),getcwd(),-1)<CR>
+" Switch to make output window
+nnoremap <silent> gm :call win_gotoid("makeoutput")<CR>
 " Toggle cursor line highlighting
 nnoremap <silent> <leader>l :set cursorline!<CR>
 " TODO Get rid of this
 " Edit makefile
 nnoremap <silent> <leader>m :edit makefile<CR>
-" Center search word
+" Vertically center search word
 nnoremap <silent> * *zz
 nnoremap <silent> n nzz
 nnoremap <silent> N Nzz
@@ -53,6 +54,8 @@ vnoremap <silent> <leader>R :<C-U>call RunAsync(trim(GetVisualText()),{"windowhe
 nnoremap <silent> <leader>Ro :silent! call RunAsync(getline('.'),{"only":"1"})<CR>
 " Do a REPL on visual selection (full screen shell command)
 vnoremap <silent> <leader>Ro :<C-U>call RunAsync(trim(GetVisualText()),{"only":"1"})<CR>
+" Show the current time
+nnoremap <silent> <leader>t :silent! call Notify(strftime("%c"))<CR>
 " Redo (undo an undo)
 nnoremap U <C-R>
 " Vertical split
@@ -94,7 +97,7 @@ nnoremap dn <NOP>
 nnoremap <silent> cn :silent! cnext<CR>
 nnoremap <silent> cp :silent! cprevious<CR>
 nnoremap <silent> cq :silent! call GoToQuickfix()<CR>
-nnoremap <silent> cc :silent! call GoToQuickfix()<CR>
+nnoremap <silent> cc :silent! call GoToQuickfix()<CR>:cc 1<CR>
 
 tnoremap <ESC> <C-\><C-N>
 " Doom style terminal
@@ -104,6 +107,8 @@ tnoremap <silent> ` <C-\><C-N>:bdelete!<CR>
 
 " Complete words using Enter without inserting a new line
 inoremap <expr> <CR> ((pumvisible()) ? ("\<C-Y>") : ("\<CR>"))
+" Use escape to cancel completion popup
+inoremap <expr> <ESC> ((pumvisible()) ? ("\<C-E>") : ("\<ESC>"))
 " Toggle modifiable
 nnoremap <F2> <ESC>:set modifiable!<CR>
 
@@ -321,6 +326,7 @@ endfunction
 " This doesn't work
 function! KillGrepJob() abort
   if job_status(s:grepjob) == "run"
+    call system
     call job_stop(s:grepjob,"kill")
   endif
   unlet s:grepjob
@@ -589,7 +595,7 @@ endfunction
 function! Notify(message,notifyoptions={}) abort
   let l:messagewidth = len(a:message)
   let l:notifyoptions = {}
-  let l:notifyoptions["time"] = get(a:notifyoptions,"time",14000)
+  let l:notifyoptions["time"] = get(a:notifyoptions,"time",3000)
   let l:notifyoptions["minwidth"] = get(a:notifyoptions,"minwidth",l:messagewidth)
   let l:notifyoptions["col"] = get(a:notifyoptions,"col",&columns - l:messagewidth - 20)
   let l:notifyoptions["line"] = get(a:notifyoptions,"line",2)
@@ -697,6 +703,7 @@ function! ShowJobInfo(job)
   endif
   let l:popup = DialogCentered("Job Info")
   let l:bufnr = winbufnr(l:popup)
+  call appendbufline(l:bufnr,0,"exit_cb: " . jobinfo["exit_cb"])
   call appendbufline(l:bufnr,0,"exit_cb: " . jobinfo["exit_cb"])
   call appendbufline(l:bufnr,0,"exitval: " . jobinfo["exitval"])
   call appendbufline(l:bufnr,0,"process: " . jobinfo["process"])
